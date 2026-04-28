@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudyBuddy AI Pro 📚</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <style>
+        :root { --primary: #1e40af; --secondary: #fbbf24; --bg: #f0f2f5; --text: #334155; }
+        body { margin: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg); color: var(--text); display: flex; flex-direction: column; min-height: 100vh; }
+        
+        /* Header & Navbar */
+        header { background: var(--primary); color: white; padding: 15px; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1); z-index: 10; }
+        .nav-tabs { display: flex; background: #fff; overflow-x: auto; white-space: nowrap; border-bottom: 1px solid #ddd; }
+        .nav-tab { flex: 1; padding: 15px; text-align: center; font-weight: bold; cursor: pointer; color: #64748b; transition: 0.3s; }
+        .nav-tab.active { color: var(--primary); border-bottom: 3px solid var(--primary); background: #f8fafc; }
+
+        /* Main Content */
+        .main-content { padding: 20px; flex-grow: 1; max-width: 650px; margin: auto; width: 100%; box-sizing: border-box; }
+        .panel { background: #fff; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); padding: 20px; margin-bottom: 20px; display: none; }
+        .panel.active { display: block; }
+
+        /* Inputs & Buttons */
+        textarea { width: 100%; height: 150px; border: 1px solid #ddd; border-radius: 10px; padding: 15px; box-sizing: border-box; resize: none; outline: none; font-size: 16px; font-family: inherit; margin-bottom: 15px; background: #fcfcfc; }
+        textarea:focus { border-color: var(--primary); background: #fff; }
+        .magic-btn { background: var(--primary); color: white; border: none; width: 100%; padding: 15px; border-radius: 12px; font-size: 18px; font-weight: bold; cursor: pointer; transition: 0.2s; box-shadow: 0 4px 10px rgba(30, 64, 175, 0.3); }
+        .magic-btn:active { transform: scale(0.98); }
+        .magic-btn:disabled { background: #94a3b8; cursor: not-allowed; box-shadow: none; }
+        
+        /* Specific Tool Styles */
+        .result-box { margin-top: 20px; padding: 15px; background: #eef2ff; border-radius: 10px; border-left: 4px solid var(--primary); display: none; white-space: pre-wrap; line-height: 1.6; }
+        .timer-display { font-size: 60px; font-weight: bold; text-align: center; color: var(--primary); margin: 20px 0; }
+        .timer-controls { display: flex; gap: 10px; }
+        .timer-btn { flex: 1; padding: 15px; font-size: 16px; font-weight: bold; border-radius: 10px; border: none; cursor: pointer; color: white; }
+        .start-btn { background: #10b981; } .pause-btn { background: #f59e0b; } .reset-btn { background: #ef4444; }
+        
+        /* PDF specific */
+        .pdf-preview { padding: 20px; background: white; color: black; font-family: serif; border: 1px solid #ccc; display: none; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h2 style="margin:0;">StudyBuddy Pro ✨</h2>
+    </header>
+
+    <div class="nav-tabs">
+        <div class="nav-tab active" onclick="switchTab('ai-panel', this)">🤖 AI Assistant</div>
+        <div class="nav-tab" onclick="switchTab('pdf-panel', this)">📄 PDF Maker</div>
+        <div class="nav-tab" onclick="switchTab('quiz-panel', this)">✍️ AI Quiz</div>
+        <div class="nav-tab" onclick="switchTab('timer-panel', this)">⏱️ Pomodoro</div>
+    </div>
+
+    <div class="main-content">
+        
+        <div id="ai-panel" class="panel active">
+            <h3 style="margin-top:0; color:var(--primary);">Smart Summary & Tips</h3>
+            <textarea id="ai-input" placeholder="Paste your study notes here to get a summary and study tips..."></textarea>
+            <button class="magic-btn" id="ai-btn" onclick="generateAI('summary')">Generate AI Magic ✨</button>
+            <div id="ai-result" class="result-box"></div>
+        </div>
+
+        <div id="pdf-panel" class="panel">
+            <h3 style="margin-top:0; color:var(--primary);">Create PDF Notes</h3>
+            <p style="font-size: 14px; color: #64748b; margin-top: 0;">Type or paste your final notes below, then click download to save as a PDF file.</p>
+            <textarea id="pdf-input" placeholder="Write your notes here... (e.g. Physics Chapter 1 Summary)"></textarea>
+            <button class="magic-btn" onclick="generatePDF()" style="background: #2563eb;">Download PDF 📥</button>
+            <div id="pdf-content" class="pdf-preview"></div>
+        </div>
+
+        <div id="quiz-panel" class="panel">
+            <h3 style="margin-top:0; color:var(--primary);">Generate Mock Test</h3>
+            <p style="font-size: 14px; color: #64748b; margin-top: 0;">Paste a topic, and AI will create 3 multiple-choice questions for you.</p>
+            <textarea id="quiz-input" placeholder="Paste text here to generate a quiz..."></textarea>
+            <button class="magic-btn" id="quiz-btn" onclick="generateAI('quiz')" style="background: #8b5cf6;">Create Quiz 🎯</button>
+            <div id="quiz-result" class="result-box"></div>
+        </div>
+
+        <div id="timer-panel" class="panel">
+            <h3 style="margin-top:0; color:var(--primary); text-align: center;">Focus Timer</h3>
+            <div class="timer-display" id="time-display">25:00</div>
+            <div class="timer-controls">
+                <button class="timer-btn start-btn" onclick="startTimer()">Start</button>
+                <button class="timer-btn pause-btn" onclick="pauseTimer()">Pause</button>
+                <button class="timer-btn reset-btn" onclick="resetTimer()">Reset</button>
+            </div>
+        </div>
+
+    </div>
+
+<script>
+    // --- 1. Tab Switching Logic ---
+    function switchTab(panelId, element) {
+        // Hide all panels
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        // Show selected panel
+        document.getElementById(panelId).classList.add('active');
+        
+        // Update tab styling
+        document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+        element.classList.add('active');
+    }
+
+    // --- 2. AI Logic (Shared for Summary & Quiz) ---
+    const API_KEY = "AIzaSyCBRFXS2cWEwePdYVL8DdsxVsgD_Tvxd_s"; 
+    const proxyUrl = "https://api.allorigins.win/raw?url="; // Proxy to prevent CORS error in mobile browser
+    const targetUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${API_KEY}`;
+
+    async function generateAI(type) {
+        let inputId, btnId, resultId, promptPrefix;
+
+        if (type === 'summary') {
+            inputId = 'ai-input';
+            btnId = 'ai-btn';
+            resultId = 'ai-result';
+            promptPrefix = "Act as an expert teacher. Summarize these notes clearly in Bengali and give 3 bullet-point study tips. Notes: ";
+        } else if (type === 'quiz') {
+            inputId = 'quiz-input';
+            btnId = 'quiz-btn';
+            resultId = 'quiz-result';
+            promptPrefix = "Create a short MCQ quiz with 3 questions based on this text. Provide the correct answers at the very end. Text: ";
+        }
+
+        const userText = document.getElementById(inputId).value;
+        const resultBox = document.getElementById(resultId);
+        const btn = document.getElementById(btnId);
+
+        if (!userText.trim()) {
+            alert("Please paste some text first!");
+            return;
+        }
+
+        btn.innerText = "Processing... 🧠";
+        btn.disabled = true;
+        resultBox.style.display = "block";
+        resultBox.innerText = "Connecting to Google AI...";
+
+        try {
+            const response = await fetch(proxyUrl + encodeURIComponent(targetUrl), {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    contents: [{ parts: [{ text: promptPrefix + userText }] }]
+                })
+            });
+
+            if (!response.ok) throw new Error("API Connection Failed");
+
+            const data = await response.json();
+            const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || "No response generated.";
+            
+            resultBox.innerText = reply;
+
+        } catch (error) {
+            resultBox.innerText = "Server Error ⚠️\nIf you are using any application, please save this file and open it directly in the Google Chrome browser to allow the AI connection.";
+            console.error(error);
+        }
+
+        btn.innerText = type === 'summary' ? "Generate AI Magic ✨" : "Create Quiz 🎯";
+        btn.disabled = false;
+    }
+
+    // --- 3. PDF Generation Logic ---
+    function generatePDF() {
+        const text = document.getElementById('pdf-input').value;
+        if (!text.trim()) {
+            alert("Write some notes to create a PDF!");
+            return;
+        }
+
+        // Put text into the hidden div and format it nicely
+        const pdfContent = document.getElementById('pdf-content');
+        pdfContent.innerHTML = `<h2 style="text-align:center; color:#1e40af;">Study Notes</h2><p style="white-space: pre-wrap; line-height:1.6;">${text}</p>`;
+        pdfContent.style.display = "block";
+
+        // PDF Options
+        var opt = {
+            margin:       0.5,
+            filename:     'StudyBuddy_Notes.pdf',
+            image:        { type: 'jpeg', quality: 0.98 },
+            html2canvas:  { scale: 2 },
+            jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' }
+        };
+
+        // Generate and Save
+        html2pdf().set(opt).from(pdfContent).save().then(() => {
+            pdfContent.style.display = "none"; // Hide after saving
+            alert("PDF Downloaded Successfully! 📥");
+        });
+    }
+
+    // --- 4. Pomodoro Timer Logic ---
+    let timerInterval;
+    let timeLeft = 30 * 60; // 30 minutes
+    let isRunning = false;
+
+    function updateDisplay() {
+        let mins = Math.floor(timeLeft / 60);
+        let secs = timeLeft % 60;
+        document.getElementById('time-display').innerText = 
+            `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    function startTimer() {
+        if (isRunning) return;
+        isRunning = true;
+        timerInterval = setInterval(() => {
+            if (timeLeft > 0) {
+                timeLeft--;
+                updateDisplay();
+            } else {
+                clearInterval(timerInterval);
+                isRunning = false;
+                alert("Time's up! Take a 5-minute break. ☕");
+            }
+        }, 1000);
+    }
+
+    function pauseTimer() {
+        clearInterval(timerInterval);
+        isRunning = false;
+    }
+
+    function resetTimer() {
+        clearInterval(timerInterval);
+        isRunning = false;
+        timeLeft = 25 * 60;
+        updateDisplay();
+    }
+</script>
+</body>
+</html>
